@@ -1,12 +1,29 @@
 import time
 import unittest
 import numpy as np
+import sympy
 import torch
 
 # Internal imports
 import physo.benchmark.FeynmanDataset.FeynmanProblem as Feyn
 
 class FeynmanProblemTest(unittest.TestCase):
+    def test_symbolic_comparison_requires_real_offsets_and_scales(self):
+        problem = Feyn.FeynmanProblem(i_eq=48)
+        target = problem.formula_sympy_eval
+        cases = (
+            (target, True),
+            (2 * target, True),
+            (target + 2, True),
+            (sympy.I * target, False),
+            (target + sympy.I, False),
+        )
+        for trial, expected in cases:
+            with self.subTest(trial=trial):
+                equivalent, report = problem.compare_expression(trial)
+                self.assertEqual(equivalent, expected)
+                self.assertEqual(report["symbolic_solution"], expected)
+
     def test_loading_csv(self):
         # Loading bulk equations
         try:

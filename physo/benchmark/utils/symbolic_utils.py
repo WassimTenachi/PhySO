@@ -244,7 +244,9 @@ def compare_expression (trial_expr,
                         prevent_zero_frac       = True,
                         prevent_inf_equivalence = True,
                         round_decimal = 2,
-                        verbose=False):
+                        verbose=False,
+                        *,
+                        require_real_constants = False):
     """
     Checks if trial_expr is symbolically equivalent to target_expr, following a similar methodology as
     SRBench (see https://github.com/cavalab/srbench).
@@ -271,6 +273,8 @@ def compare_expression (trial_expr,
         Use round_decimal = 2 for SRBench-like behavior (as they actually round up to 2 decimals).
     verbose : bool
         Verbose.
+    require_real_constants : bool
+        Require constant differences and ratios to be real.
     Returns
     -------
     is_equivalent, report : bool, dict
@@ -285,10 +289,10 @@ def compare_expression (trial_expr,
     e = ""
     warn_msg = "Could not assess symbolic equivalence of %s with %s." % (target_expr, trial_expr)
 
-    # Utils function to check if expression contains inf
-    def contains_no_inf (expr):
-        no_inf = not('oo' in str(expr) and prevent_inf_equivalence)
-        return no_inf
+    def is_allowed_constant(expr):
+        return (expr.is_constant()
+                and not (prevent_inf_equivalence and 'oo' in str(expr))
+                and (not require_real_constants or expr.is_extended_real is True))
 
     # ------ Target expression cleaning ------
     try:
@@ -308,7 +312,7 @@ def compare_expression (trial_expr,
     try:
         vanilla_sym_err = clean_sympy_expr(target_expr - trial_expr, round_decimal=round_decimal)
         vanilla_sym_err_is_zero  = str(vanilla_sym_err) == '0'
-        vanilla_sym_err_is_const = vanilla_sym_err.is_constant() and contains_no_inf(vanilla_sym_err)
+        vanilla_sym_err_is_const = is_allowed_constant(vanilla_sym_err)
     except Exception as e:
         warnings.warn(warn_msg)
         vanilla_sym_err = ""
@@ -321,7 +325,7 @@ def compare_expression (trial_expr,
             expr_floats_to_pi_fracs(target_expr - trial_expr, limit_err = 10**(-round_decimal)),
             round_decimal=round_decimal)
         trigo_sym_err_is_zero  = str(trigo_sym_err) == '0'
-        trigo_sym_err_is_const = trigo_sym_err.is_constant() and contains_no_inf(trigo_sym_err)
+        trigo_sym_err_is_const = is_allowed_constant(trigo_sym_err)
     except Exception as e:
         warnings.warn(warn_msg)
         trigo_sym_err = ""
@@ -336,9 +340,8 @@ def compare_expression (trial_expr,
     # Vanilla
     try:
         vanilla_sym_frac = clean_sympy_expr(target_expr / trial_expr, round_decimal=round_decimal)
-        vanilla_sym_frac_is_const = vanilla_sym_frac.is_constant() \
-                                    and (str(vanilla_sym_frac) != '0' or not prevent_zero_frac) \
-                                    and contains_no_inf(vanilla_sym_frac)
+        vanilla_sym_frac_is_const = is_allowed_constant(vanilla_sym_frac) \
+                                    and (str(vanilla_sym_frac) != '0' or not prevent_zero_frac)
     except Exception as e:
         warnings.warn(warn_msg)
         vanilla_sym_frac = ""
@@ -349,9 +352,8 @@ def compare_expression (trial_expr,
         trigo_sym_frac = clean_sympy_expr(
             expr_floats_to_pi_fracs(target_expr / trial_expr, limit_err = 10**(-round_decimal)),
             round_decimal=round_decimal)
-        trigo_sym_frac_is_const = trigo_sym_frac.is_constant() \
-                                  and (str(trigo_sym_frac) != '0' or not prevent_zero_frac) \
-                                  and contains_no_inf(trigo_sym_frac)
+        trigo_sym_frac_is_const = is_allowed_constant(trigo_sym_frac) \
+                                  and (str(trigo_sym_frac) != '0' or not prevent_zero_frac)
     except Exception as e:
         warnings.warn(warn_msg)
         trigo_sym_frac = ""
