@@ -455,6 +455,7 @@ class FeynmanProblem:
             - the symbolic difference simplifies to 0
             - OR the symbolic difference is a constant
             - OR the symbolic ratio simplifies to a constant
+        For these real-valued targets, a constant difference or ratio must be real.
         Parameters
         ----------
         trial_expr : Sympy Expression
@@ -486,7 +487,8 @@ class FeynmanProblem:
                                                        prevent_zero_frac       = prevent_zero_frac,
                                                        prevent_inf_equivalence = prevent_inf_equivalence,
                                                        round_decimal           = round_decimal,
-                                                       verbose                 = verbose,)
+                                                       verbose                 = verbose,
+                                                       require_real_constants  = True,)
 
         return is_equivalent, report
 
