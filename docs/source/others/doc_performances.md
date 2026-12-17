@@ -43,6 +43,10 @@ In Class SR mode, the number of free constants is typically much higher than in 
 
 ## Parallel mode
 
+### Running parallel jobs from a script
+
+PhySO uses Python's `spawn` start method, so each worker imports the main script. Put calls to `physo.SR` or `physo.ClassSR` inside an `if __name__ == "__main__":` guard to prevent workers from starting their own regression runs. See the [SR quick-start script](https://github.com/WassimTenachi/PhySO/blob/main/demos/sr_quick_start.py) and [Python's multiprocessing guide](https://docs.python.org/3/library/multiprocessing.html#safe-importing-of-main-module).
+
 ### Parallel free constant optimization
 
 Parallel constant optimization is enabled if and only if :
@@ -81,7 +85,7 @@ physo.physym.reward.USE_PARALLEL_EXE = True
 ### Miscellaneous
 
 - Efficiency curves (nb. of CPUs vs individual task time) are produced by `batch_execute_UnitParallelTest.py` in realistic toy case with batch size = 10k and $10^3$ data points.
-- Parallel mode is not available from jupyter notebooks on any systems (MACs/Linux/Windows), run .py scripts to use it.
+- For parallel mode, run a guarded Python script. In Jupyter notebooks, PhySO runs serially.
 - The use of `parallel_mode` can be managed in the configuration of the reward which can itself be managed through a hyperparameter config file (see `config` folder) which is handy for running a benchmark on an HPC with a predetermined number of CPUs.
 - Disabling parallel mode entirely via `USE_PARALLEL_EXE=False` `USE_PARALLEL_OPTI_CONST=False` is recommended before running `physo` in a debugger.
 
